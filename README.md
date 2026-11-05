@@ -52,9 +52,12 @@ The report contains no device model, OS version, or device identifier.
 المتطلبات: Android Studio حديث (أو JDK 17 مع Android SDK 35).
 Requirements: a recent Android Studio (or JDK 17 with Android SDK 35).
 
+افتح المجلد في Android Studio، أو استخدم Gradle 8.9 أو أحدث (لا يضم المستودع Gradle wrapper بعد؛ يمكنك توليده بـ `gradle wrapper`).
+Open the folder in Android Studio, or use Gradle 8.9 or newer (the repo has no Gradle wrapper yet; generate one with `gradle wrapper`).
+
 ```bash
-./gradlew :core:test          # اختبارات النواة (JVM فقط) / core tests, JVM only
-./gradlew :app:assembleDebug  # يبني التطبيق / builds the app
+gradle :core:test          # اختبارات النواة (JVM فقط) / core tests, JVM only
+gradle :app:assembleDebug  # يبني التطبيق / builds the app
 ```
 
 ## هيكل المشروع / Layout
