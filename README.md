@@ -6,6 +6,11 @@ A local scanner that reports the **possible dependency** of installed apps on Go
 
 > **الحالة / Status:** نسخة ألفا (`0.1.0-alpha`). لم تُجرَّب على جهاز حقيقي بعد.
 > Alpha. Not yet run on a real device.
+>
+> - وحدة `core` (قراءة DEX، الكتالوج، التقرير) مغطاة باختبارات JVM تعمل دون أندرويد.
+>   The `core` module (DEX reading, catalog, report) is covered by JVM tests that run without Android.
+> - وحدة `app` (الواجهة وقاعدة البيانات) **لم تُبنَ ولم تُشغَّل بعد**. أول بناء يتم عبر Android Studio أو عبر workflow في `.github/workflows/build.yml`.
+>   The `app` module (UI, database) has **not been built or run yet**. The first build happens in Android Studio or via the workflow in `.github/workflows/build.yml`.
 
 اقرأ [NON-GOALS.md](NON-GOALS.md) أولًا: فيه ما لا يفعله المشروع وما لا يعد به.
 Read [NON-GOALS.md](NON-GOALS.md) first: it lists what this project will not do and does not promise.

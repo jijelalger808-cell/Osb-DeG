@@ -1,9 +1,8 @@
 package org.osb.scanner.core
 
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 /** How many types of one category an app has, split by whether the app defines them. */
@@ -38,7 +37,11 @@ object ApkScanner {
      * and merges the results: a type defined in any DEX file counts as defined,
      * and "referenced only" means it is defined in none of them.
      */
-    fun scan(apks: List<File>, catalog: GmsCatalog = GmsCatalog.default): ScanOutcome {
+    fun scan(
+        apks: List<File>,
+        catalog: GmsCatalog = GmsCatalog.default,
+        maxDexBytes: Int = MAX_DEX_BYTES,
+    ): ScanOutcome {
         if (apks.isEmpty()) return ScanOutcome(0, emptyList(), emptyList(), "no APK file to scan")
 
         val definedAll = HashSet<String>()
@@ -54,7 +57,7 @@ object ApkScanner {
                         val entry = entries.nextElement()
                         if (entry.isDirectory || !DEX_NAME.matches(entry.name)) continue
                         try {
-                            val bytes = zip.getInputStream(entry).use { readAtMost(it, MAX_DEX_BYTES) }
+                            val bytes = readEntry(zip, entry, maxDexBytes)
                             val types = DexTypeReader.read(bytes, catalog::matchesAny)
                             definedAll.addAll(types.defined)
                             referencedAll.addAll(types.referencedOnly)
@@ -88,17 +91,24 @@ object ApkScanner {
         return ScanOutcome(dexScanned, counts, warnings, error)
     }
 
-    private fun readAtMost(input: InputStream, limit: Int): ByteArray {
-        val out = ByteArrayOutputStream(64 * 1024)
-        val chunk = ByteArray(64 * 1024)
-        var total = 0
-        while (true) {
-            val n = input.read(chunk)
-            if (n < 0) break
-            total += n
-            if (total > limit) throw DexFormatException("DEX entry is larger than $limit bytes")
-            out.write(chunk, 0, n)
+    /**
+     * Reads one entry into a buffer of exactly its declared size, so memory use stays at
+     * one copy of the file. Never reads more than the declared size, even if the data is longer.
+     */
+    private fun readEntry(zip: ZipFile, entry: ZipEntry, limit: Int): ByteArray {
+        val declared = entry.size
+        if (declared < 0) throw DexFormatException("DEX entry has no declared size")
+        if (declared > limit) throw DexFormatException("DEX entry is larger than $limit bytes")
+
+        val bytes = ByteArray(declared.toInt())
+        zip.getInputStream(entry).use { input ->
+            var offset = 0
+            while (offset < bytes.size) {
+                val n = input.read(bytes, offset, bytes.size - offset)
+                if (n < 0) throw IOException("unexpected end of entry")
+                offset += n
+            }
         }
-        return out.toByteArray()
+        return bytes
     }
 }

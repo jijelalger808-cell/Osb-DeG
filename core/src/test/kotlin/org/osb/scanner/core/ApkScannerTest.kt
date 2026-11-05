@@ -149,6 +149,27 @@ class ApkScannerTest {
     }
 
     @Test
+    fun oversizedDexIsSkippedWithAWarning() {
+        val small = DexBuilder().apply {
+            type("Lcom/google/android/gms/location/LocationServices;", defined = true)
+        }.build()
+        val big = DexBuilder().apply {
+            for (i in 0 until 200) type("Lcom/google/android/gms/maps/Generated$i;", defined = true)
+        }.build()
+        assertTrue(big.size > small.size)
+
+        val apk = zip("limit.apk", mapOf("classes.dex" to small, "classes2.dex" to big))
+        val outcome = ApkScanner.scan(listOf(apk), maxDexBytes = small.size)
+
+        assertEquals(1, outcome.dexFilesScanned)
+        assertNull(outcome.error)
+        assertEquals(1, outcome.warnings.size)
+        assertTrue(outcome.warnings[0], outcome.warnings[0].contains("classes2.dex"))
+        assertNull(counts(outcome)["maps"])
+        assertEquals(CategoryCount("location", 1, 0), counts(outcome)["location"])
+    }
+
+    @Test
     fun customCatalogIsUsed() {
         val catalog = GmsCatalog(7, listOf(Category("x", "X", "إكس", listOf("Lcom/example/"))))
         val dex = DexBuilder().apply {
