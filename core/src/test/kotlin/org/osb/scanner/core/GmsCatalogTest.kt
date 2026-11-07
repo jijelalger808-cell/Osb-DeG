@@ -101,6 +101,17 @@ class GmsCatalogTest {
         }
     }
 
+    @Test
+    fun genericCategoriesMustExistInTheCatalog() {
+        assertEquals(setOf("gms_core", "firebase_other"), catalog.genericCategoryIds)
+        try {
+            GmsCatalog(1, listOf(Category("a", "A", "أ", listOf("Lcom/x/"))), setOf("nope"))
+            fail("expected an unknown generic category to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // expected
+        }
+    }
+
     private fun bytesMatch(descriptor: String): Boolean {
         val b = descriptor.toByteArray(Charsets.US_ASCII)
         return catalog.matchesAny(b, 0, b.size)

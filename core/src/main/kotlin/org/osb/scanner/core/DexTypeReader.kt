@@ -95,6 +95,11 @@ object DexTypeReader {
             val length = end - start
             if (length == 0 || !matches(dex, start, length)) continue
 
+            // DEX strings are MUTF-8, not UTF-8. We decode as UTF-8 because the descriptors we
+            // keep (they must match ASCII catalog prefixes) are ASCII, where the two are identical.
+            // Do NOT reuse this for arbitrary strings without switching to a real MUTF-8 decoder.
+            // The scan for the end of the string (first 0x00 byte) is safe in MUTF-8, which never
+            // writes a raw NUL.
             val descriptor = String(dex, start, length, Charsets.UTF_8)
             if (isDefined[t]) defined += descriptor else referencedOnly += descriptor
         }

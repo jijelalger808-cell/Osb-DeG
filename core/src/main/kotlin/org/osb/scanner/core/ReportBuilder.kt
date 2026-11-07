@@ -36,7 +36,7 @@ object ReportBuilder {
         val sb = StringBuilder()
         sb.append("{\n")
         sb.append("  \"format\": \"osb-scanner-report\",\n")
-        sb.append("  \"formatVersion\": 1,\n")
+        sb.append("  \"formatVersion\": 2,\n")
         sb.append("  \"toolVersion\": ").append(quote(toolVersion)).append(",\n")
         sb.append("  \"catalogVersion\": ").append(catalog.version).append(",\n")
         sb.append("  \"date\": ").append(quote(date)).append(",\n")
@@ -44,6 +44,24 @@ object ReportBuilder {
         sb.append("  \"appsScanned\": ").append(ok.size).append(",\n")
         sb.append("  \"appsFailed\": ").append(apps.size - ok.size).append(",\n")
         sb.append("  \"appsWithPossibleDependency\": ").append(withDeps).append(",\n")
+
+        val countsPerApp = ok.map { it.counts }
+        sb.append("  \"genericCategories\": [")
+            .append(catalog.genericCategoryIds.sorted().joinToString(", ") { quote(it) })
+            .append("],\n")
+        sb.append("  \"appsWithOnlyGenericCategories\": ")
+            .append(DependencyIndex.countOnlyGeneric(countsPerApp, catalog)).append(",\n")
+
+        sb.append("  \"categoryPairs\": ")
+        appendArray(
+            sb,
+            DependencyIndex.pairs(countsPerApp, catalog).map {
+                "{\"a\": ${quote(it.first)}, \"b\": ${quote(it.second)}, \"appCount\": ${it.appCount}}"
+            },
+            indent = "    ",
+            closing = "  ]",
+        )
+        sb.append(",\n")
 
         sb.append("  \"categories\": ")
         appendArray(

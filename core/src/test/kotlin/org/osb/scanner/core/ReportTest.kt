@@ -43,6 +43,83 @@ class ReportTest {
         )
     }
 
+    private val core = CategoryCount("gms_core", 5, 0)
+    private val firebaseOther = CategoryCount("firebase_other", 2, 0)
+
+    @Test
+    fun pairsCountCooccurrenceInCatalogOrder() {
+        val apps = listOf(
+            listOf(core, push, maps), // order inside an app must not matter
+            listOf(push, core, push), // duplicates inside an app count once
+            listOf(maps),
+            emptyList(),
+            listOf(CategoryCount("not_in_catalog", 1, 0), push),
+        )
+        assertEquals(
+            listOf(
+                PairEntry("push", "gms_core", 2),
+                PairEntry("push", "maps", 1),
+                PairEntry("maps", "gms_core", 1),
+            ),
+            DependencyIndex.pairs(apps),
+        )
+    }
+
+    @Test
+    fun equalPairCountsAreOrderedByFirstThenSecondCategory() {
+        val signIn = CategoryCount("sign_in", 1, 0)
+        // Both pairs occur once. (push, gms_core) must come first because push precedes sign_in,
+        // even though gms_core comes after maps.
+        val apps = listOf(listOf(signIn, maps), listOf(push, core))
+        assertEquals(
+            listOf(PairEntry("push", "gms_core", 1), PairEntry("sign_in", "maps", 1)),
+            DependencyIndex.pairs(apps),
+        )
+    }
+
+    @Test
+    fun equalPairCountsWithTheSameFirstCategoryAreOrderedBySecond() {
+        // One app per partner of "push", fed in reverse catalog order on purpose.
+        val partners = listOf("gms_core", "billing", "analytics", "ads", "maps")
+        val apps = partners.map { listOf(push, CategoryCount(it, 1, 0)) }
+        assertEquals(
+            listOf("maps", "ads", "analytics", "billing", "gms_core"),
+            DependencyIndex.pairs(apps).map { it.second },
+        )
+    }
+
+    @Test
+    fun onlyGenericCountsAppsWithNothingButGenericCategories() {
+        val apps = listOf(
+            listOf(core),
+            listOf(core, firebaseOther),
+            listOf(core, push),
+            emptyList(),
+            listOf(firebaseOther),
+        )
+        assertEquals(3, DependencyIndex.countOnlyGeneric(apps))
+        assertEquals(0, DependencyIndex.countOnlyGeneric(emptyList()))
+    }
+
+    @Test
+    fun reportCarriesNoiseAndPairFieldsWithoutNames() {
+        val list = listOf(
+            AppReport("com.secret.one", "One", listOf(core), null),
+            AppReport("com.secret.two", "Two", listOf(push, core), null),
+            AppReport("com.secret.three", "Three", listOf(firebaseOther, core), null),
+            AppReport("com.secret.bad", "Bad", listOf(core), "bad zip"), // failed scans are left out
+        )
+        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = false)
+
+        assertTrue(json, json.contains("\"formatVersion\": 2"))
+        assertTrue(json, json.contains("\"genericCategories\": [\"firebase_other\", \"gms_core\"]"))
+        assertTrue(json, json.contains("\"appsWithOnlyGenericCategories\": 2"))
+        assertTrue(json, json.contains("{\"a\": \"push\", \"b\": \"gms_core\", \"appCount\": 1}"))
+        assertTrue(json, json.contains("{\"a\": \"firebase_other\", \"b\": \"gms_core\", \"appCount\": 1}"))
+        assertFalse(json, json.contains("secret"))
+        assertFalse(json, json.contains("\"apps\""))
+    }
+
     @Test
     fun aggregateReportHasNoAppNames() {
         val json = ReportBuilder.build(apps, "0.1.0-alpha", "2026-11-01", includeApps = false)
@@ -75,6 +152,8 @@ class ReportTest {
     fun emptyReportIsStillWellFormed() {
         val json = ReportBuilder.build(emptyList(), "0.1.0-alpha", "2026-11-01", includeApps = true)
         assertTrue(json, json.contains("\"categories\": []"))
+        assertTrue(json, json.contains("\"categoryPairs\": []"))
+        assertTrue(json, json.contains("\"appsWithOnlyGenericCategories\": 0"))
         assertTrue(json, json.contains("\"apps\": []"))
         assertEquals(json.count { it == '{' }, json.count { it == '}' })
         assertEquals(json.count { it == '[' }, json.count { it == ']' })

@@ -29,7 +29,15 @@ class Category(
  * It is a starting point that needs validation against real apps. Bump [version]
  * whenever the content changes, so cached scan results get refreshed.
  */
-class GmsCatalog(val version: Int, val categories: List<Category>) {
+class GmsCatalog(
+    val version: Int,
+    val categories: List<Category>,
+    /**
+     * Broad "catch-all" categories. An app whose only categories are these shows that a Google
+     * library is present but not which service it is for; the report counts such apps separately.
+     */
+    val genericCategoryIds: Set<String> = emptySet(),
+) {
 
     private val byPrefixLongestFirst: List<Pair<String, Category>>
     private val rawPrefixes: List<ByteArray>
@@ -44,6 +52,8 @@ class GmsCatalog(val version: Int, val categories: List<Category>) {
         byPrefixLongestFirst = all.sortedByDescending { it.first.length }
         rawPrefixes = all.map { it.first.toByteArray(Charsets.US_ASCII) }
         byId = categories.associateBy { it.id }
+        val unknown = genericCategoryIds.filter { it !in byId }
+        require(unknown.isEmpty()) { "Generic categories not in the catalog: $unknown" }
     }
 
     fun category(id: String): Category? = byId[id]
@@ -187,6 +197,7 @@ class GmsCatalog(val version: Int, val categories: List<Category>) {
                     listOf("Lcom/google/android/gms/"),
                 ),
             ),
+            genericCategoryIds = setOf("gms_core", "firebase_other"),
         )
     }
 }

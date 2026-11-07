@@ -44,8 +44,13 @@ Everything runs on your device. The app does not even request the internet permi
 التصدير يدوي فقط، مع معاينة كاملة قبل الحفظ.
 Export is manual only, with a full preview before saving.
 
-- **افتراضيًا:** تقرير مُجمَّع (عدد التطبيقات لكل فئة) دون أسماء تطبيقات.
-  *Default:* an aggregate report (apps per category) with no app names.
+- **افتراضيًا:** تقرير مُجمَّع دون أسماء تطبيقات، فيه:
+  *Default:* an aggregate report with no app names, containing:
+  - عدد التطبيقات لكل فئة (`categories`) / apps per category.
+  - عدد التطبيقات التي ليس فيها إلا فئات عامة (`appsWithOnlyGenericCategories`، أي `gms_core` و`firebase_other`)، وهو مقياس «الضوضاء» في التصنيف.
+    apps whose only categories are the generic ones (`gms_core`, `firebase_other`), a measure of classification noise.
+  - عدد التطبيقات التي تجتمع فيها كل فئتين (`categoryPairs`)، دون ذكر أي تطبيق.
+    how many apps have each pair of categories together (`categoryPairs`), without naming any app.
 - **اختياريًا:** تضمين أسماء الحزم، لأن قائمة التطبيقات المثبتة معلومة حساسة قد تكشف شيئًا عن صاحب الهاتف.
   *Optional:* include package names, since the list of installed apps is sensitive and can say things about the phone's owner.
 
