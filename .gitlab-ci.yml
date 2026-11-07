@@ -1,0 +1,42 @@
+# Runs the core tests and builds the debug APK on GitLab.com shared runners.
+# Mirrors .github/workflows/build.yml (GitHub Actions does not run on GitLab).
+# The repo has no Gradle wrapper yet, so Gradle and the Android SDK are installed here.
+
+image: eclipse-temurin:17-jdk-jammy
+
+variables:
+  ANDROID_HOME: /opt/android-sdk
+  ANDROID_SDK_ROOT: /opt/android-sdk
+  GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
+  GRADLE_VERSION: "8.10.2"
+  ANDROID_CMDLINE_TOOLS: "11076708"
+
+cache:
+  key: gradle
+  paths:
+    - .gradle/caches
+    - .gradle/wrapper
+
+build:
+  stage: build
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip wget > /dev/null
+    - wget -q "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -O /tmp/gradle.zip
+    - unzip -q /tmp/gradle.zip -d /opt
+    - export PATH="/opt/gradle-${GRADLE_VERSION}/bin:$PATH"
+    - mkdir -p "$ANDROID_HOME/cmdline-tools"
+    - wget -q "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip" -O /tmp/cmdtools.zip
+    - unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+    - mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    # 'yes' gets SIGPIPE when sdkmanager stops reading, which would fail the job under pipefail.
+    - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+    - "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" > /dev/null
+  script:
+    - gradle :core:test --no-daemon --console=plain
+    - gradle :app:assembleDebug --no-daemon --console=plain
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - app/build/outputs/apk/debug/*.apk
+      - core/build/reports/tests/test/
