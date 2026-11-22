@@ -29,8 +29,8 @@ build:
     - unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
     - mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
     # 'yes' gets SIGPIPE when sdkmanager stops reading, which would fail the job under pipefail.
-    - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-    - "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" > /dev/null
+    - yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+    - $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;34.0.0" > /dev/null
   script:
     - gradle :core:test --no-daemon --console=plain
     - gradle :app:assembleDebug --no-daemon --console=plain
