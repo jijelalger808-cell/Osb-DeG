@@ -1,0 +1,28 @@
+# OSB — STATE (يُحدَّث بعد كل مرحلة / update after each milestone)
+آخر تحديث / Updated: 2026-12-05
+
+## القاعدة / Principle
+OSB = أدلة + تمكين المطوّر، وليس اعتراضًا لوقت التشغيل. لا microG، لا انتحال GMS، لا تجاوز Play Integrity/الترخيص، لا حقن في تطبيقات مغلقة (NON-GOALS).
+OSB = evidence + developer enablement, never runtime interposition.
+
+## ما أُثبت / Proven
+- Kimi: `com.pairip.licensecheck` لا يربط `ILicensingService` ثم `LicenseActivity` غير موجود → انهيار ~6ث (سجل حقيقي، 2026-11-22).
+- تطبيقات تعمل رغم حجم push كبير (Ooredoo، Djezzy، MEXC، Qwen، Alibaba) → وجود المكتبة ≠ فشل.
+- الماسح: 54 اختبارًا ناجحًا (core)؛ catalog v2؛ report v3؛ app لم تُبنَ بعد بعد M0 (يبنيها CI).
+
+## ما لم يُثبت / Unproven
+- بريدي موب: بوابة ProviderInstaller فرضية من فحص ساكن. `onProviderInstallFailed` غير قاتل بحسب وثائق Google. تقرير PrivSec (2025-03) لا يعزل غياب المتجر. هاتف المستخدم مجذّر (Magisk): كشف الجذر احتمال منافس. المطلوب: سجل واحد.
+- PairIP: الأعراض في البلاغات متنوعة (نافذة / خروج صامت) → ليست بصمة لغياب المتجر. Grok Bot/Coursera/Manus بلا سجل.
+- تسجيل الدخول بـ Google عبر المتصفح بلا GMS: لا دليل رسمي على اكتمال التدفق. custom URI scheme معطّل افتراضيًا لعملاء Android الجدد؛ App Links غير موثّقة كعنوان لعميل Android. (M2 يحسم.)
+- Proton: لا مزوّد OIDC عام. SimpleLogin لا يقبل عملاء جددًا. مسار أبيض فعلي لهاتفك: passkeys عبر Proton Pass.
+- Play Billing: لا رمز مضمون عند غياب المتجر؛ لا دليل على عمل فوترة بديلة بلا متجر.
+
+## المراحل / Milestones
+- M0 ✅ تغطية (complete/partial/no_code/failed) + إصدارات DEX 035–041 + catalog v2 + report v3 + CI.
+- M1 ⏳ تقرير بريدي موب للناشر (يحتاج `baridi-diag.txt`).
+- M2 ⏳ عيّنة AppAuth (تطبيق منفصل بصلاحية INTERNET) على الهاتف.
+- M3 ⏳ Auth Kit v0 (إن نجحت M2).
+- M4 ⏳ دليل «تطبيق يعمل بدون GMS».
+
+## قواعد / Rules
+core بلا Android · catalog مصدر وحيد · الماسح بلا INTERNET · كل ادعاء بدرجة دليل · نتائج = «آثار ساكنة».

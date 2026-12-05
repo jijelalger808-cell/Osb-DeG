@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.osb.scanner.core.AppReport
 import org.osb.scanner.core.CategoryCount
+import org.osb.scanner.core.Coverage
 import org.osb.scanner.core.HitsCodec
 import org.osb.scanner.data.ScanDatabase
 import org.osb.scanner.data.ScanEntity
@@ -32,6 +33,7 @@ data class AppRow(
     val dexFiles: Int,
     val error: String?,
     val isSystem: Boolean,
+    val coverage: Coverage,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -75,7 +77,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Current rows in the shape the exported report needs. */
     fun reportApps(): List<AppReport> =
-        rows.value.map { AppReport(it.packageName, it.label, it.counts, it.error) }
+        rows.value.map {
+            AppReport(it.packageName, it.label, it.counts, it.error, it.coverage, it.isSystem)
+        }
 
     private fun startScan(force: Boolean) {
         // A rescan that gets interrupted (by toggling system apps, say) must not be forgotten.
@@ -106,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         dexFiles = dexFilesScanned,
         error = error,
         isSystem = isSystem,
+        coverage = Coverage.of(dexFilesScanned, !warnings.isNullOrEmpty(), error),
     )
 
     private companion object {

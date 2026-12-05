@@ -27,6 +27,16 @@ class GmsCatalogTest {
     }
 
     @Test
+    fun licensingTracesAndInstallReferrerAreNotBilling() {
+        assertEquals("play_license", idOf("Lcom/pairip/licensecheck/LicenseClient;"))
+        assertEquals("play_license", idOf("Lcom/google/android/vending/licensing/LicenseChecker;"))
+        assertEquals("play_license", idOf("Lcom/android/vending/licensing/ILicensingService;"))
+        assertEquals("install_referrer", idOf("Lcom/android/installreferrer/api/InstallReferrerClient;"))
+        assertEquals("billing", idOf("Lcom/google/android/vending/expansion/downloader/Helpers;"))
+        assertTrue(GmsCatalog.default.version >= 2)
+    }
+
+    @Test
     fun googleLibrariesThatAreNotServicesAreNotMatched() {
         assertNull(idOf("Lcom/google/android/material/button/MaterialButton;"))
         assertNull(idOf("Lcom/google/gson/Gson;"))

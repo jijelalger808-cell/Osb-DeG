@@ -85,7 +85,7 @@ class GmsCatalog(
 
     companion object {
         val default: GmsCatalog = GmsCatalog(
-            version = 1,
+            version = 2,
             categories = listOf(
                 Category(
                     "push", "Push notifications (FCM)", "الإشعارات الفورية (FCM)",
@@ -103,6 +103,14 @@ class GmsCatalog(
                         "Lcom/google/android/play/integrity/",
                         "Lcom/google/android/gms/safetynet/",
                         "Lcom/google/firebase/appcheck/",
+                    ),
+                ),
+                Category(
+                    "play_license", "Play licensing trace (PairIP / LVL)", "أثر ترخيص Play (PairIP / LVL)",
+                    listOf(
+                        "Lcom/pairip/",
+                        "Lcom/google/android/vending/licensing/",
+                        "Lcom/android/vending/licensing/",
                     ),
                 ),
                 Category(
@@ -152,13 +160,16 @@ class GmsCatalog(
                     ),
                 ),
                 Category(
-                    "billing", "Play Billing, licensing and install referrer", "الفوترة والترخيص من Play",
+                    "billing", "Play Billing", "الفوترة من Play",
                     listOf(
                         "Lcom/android/billingclient/",
                         "Lcom/android/vending/billing/",
-                        "Lcom/android/installreferrer/",
                         "Lcom/google/android/vending/",
                     ),
+                ),
+                Category(
+                    "install_referrer", "Play Install Referrer", "مُحيل التثبيت من Play",
+                    listOf("Lcom/android/installreferrer/"),
                 ),
                 Category(
                     "play_core", "Play Core (in-app update, review, split install)", "Play Core (التحديث والمراجعة داخل التطبيق)",

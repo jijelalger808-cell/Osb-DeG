@@ -35,12 +35,17 @@ class DexBuilder {
         if (strings.indexOf(value) < 0) strings.add(value)
     }
 
-    fun build(): ByteArray {
+    /**
+     * @param version three-digit DEX version; 041 writes the container header (0x78 bytes).
+     * @param containerExtra bytes added to container_size, to imitate a container with more logical DEX files.
+     */
+    fun build(version: String = "035", containerExtra: Int = 0): ByteArray {
+        val header = if (version.toInt() >= 41) CONTAINER_HEADER else HEADER
         val stringCount = strings.size
         val typeCount = typeStringIdx.size
         val classCount = definedTypeIdx.size
 
-        val stringIdsOff = HEADER
+        val stringIdsOff = header
         val typeIdsOff = stringIdsOff + 4 * stringCount
         val classDefsOff = typeIdsOff + 4 * typeCount
         val dataOff = classDefsOff + 32 * classCount
@@ -57,10 +62,10 @@ class DexBuilder {
 
         val total = dataOff + data.size()
         val buf = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
-        buf.put("dex\n035\u0000".toByteArray(Charsets.ISO_8859_1))
+        buf.put("dex\n$version\u0000".toByteArray(Charsets.ISO_8859_1))
         buf.putInt(8, 0) // checksum (not verified by the reader)
         buf.putInt(32, total) // file_size
-        buf.putInt(36, HEADER) // header_size
+        buf.putInt(36, header) // header_size
         buf.putInt(40, 0x12345678) // endian_tag
         buf.putInt(56, stringCount)
         buf.putInt(60, if (stringCount == 0) 0 else stringIdsOff)
@@ -70,6 +75,10 @@ class DexBuilder {
         buf.putInt(100, if (classCount == 0) 0 else classDefsOff)
         buf.putInt(104, data.size()) // data_size
         buf.putInt(108, dataOff) // data_off
+        if (header == CONTAINER_HEADER) {
+            buf.putInt(112, total + containerExtra) // container_size
+            buf.putInt(116, 0) // header_offset
+        }
 
         stringOffsets.forEachIndexed { i, off -> buf.putInt(stringIdsOff + 4 * i, off) }
         typeStringIdx.forEachIndexed { i, s -> buf.putInt(typeIdsOff + 4 * i, s) }
@@ -101,6 +110,7 @@ class DexBuilder {
 
     companion object {
         const val HEADER = 0x70
+        const val CONTAINER_HEADER = 0x78
 
         fun putInt(dex: ByteArray, offset: Int, value: Int): ByteArray {
             val copy = dex.copyOf()

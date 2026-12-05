@@ -112,4 +112,44 @@ class DexTypeReaderTest {
         val broken = dex.copyOf().also { it[it.size - 1] = 'Z'.code.toByte() } // overwrite final NUL
         expectFormatError(broken)
     }
+
+    private fun sample(version: String = "035", containerExtra: Int = 0) = DexBuilder().apply {
+        type("Lcom/example/App;", defined = true)
+        type("Lcom/google/android/gms/maps/GoogleMap;")
+    }.build(version, containerExtra)
+
+    private fun withVersionBytes(dex: ByteArray, version: String): ByteArray =
+        dex.copyOf().also { version.toByteArray(Charsets.ISO_8859_1).copyInto(it, 4) }
+
+    @Test
+    fun acceptsDocumentedVersions() {
+        for (v in listOf("035", "037", "038", "039", "040")) {
+            val types = read(withVersionBytes(sample(), v))
+            assertEquals(v, listOf("Lcom/google/android/gms/maps/GoogleMap;"), types.referencedOnly)
+        }
+    }
+
+    @Test
+    fun rejectsUnknownOrMalformedVersions() {
+        for (v in listOf("099", "034", "042", "000", "abc")) expectFormatError(withVersionBytes(sample(), v))
+        // The byte after the three digits must be NUL.
+        expectFormatError(sample().copyOf().also { it[7] = 'x'.code.toByte() })
+    }
+
+    @Test
+    fun readsASingleLogicalDexContainer() {
+        val types = read(sample("041"))
+        assertEquals(listOf("Lcom/google/android/gms/maps/GoogleMap;"), types.referencedOnly)
+    }
+
+    @Test
+    fun rejectsContainerWithSeveralLogicalDexFiles() {
+        expectFormatError(sample("041", containerExtra = 64))
+    }
+
+    @Test
+    fun rejectsContainerWhoseHeaderIsTooShort() {
+        // A 035 layout relabelled as 041 has no room for the container fields.
+        expectFormatError(withVersionBytes(sample(), "041"))
+    }
 }
