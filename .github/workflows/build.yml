@@ -44,3 +44,12 @@ jobs:
           name: osb-scanner-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Build return-path lab (separate app, has INTERNET)
+        run: gradle :sample-auth:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osb-return-lab-debug-apk
+          path: sample-auth/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
