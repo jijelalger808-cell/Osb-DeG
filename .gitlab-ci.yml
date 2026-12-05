@@ -1,5 +1,5 @@
 # Runs the core tests and builds the debug APK on GitLab.com shared runners.
-# Mirrors .github/workflows/build.yml (GitHub Actions does not run on GitLab).
+# Builds the scanner and the return-path lab (a separate app that has INTERNET).
 # The repo has no Gradle wrapper yet, so Gradle and the Android SDK are installed here.
 
 image: eclipse-temurin:17-jdk-jammy
@@ -34,9 +34,11 @@ build:
   script:
     - gradle :core:test --no-daemon --console=plain
     - gradle :app:assembleDebug --no-daemon --console=plain
+    - gradle :sample-auth:assembleDebug --no-daemon --console=plain
   artifacts:
     when: always
     expire_in: 1 week
     paths:
       - app/build/outputs/apk/debug/*.apk
+      - sample-auth/build/outputs/apk/debug/*.apk
       - core/build/reports/tests/test/

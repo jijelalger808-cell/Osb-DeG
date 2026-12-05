@@ -1,5 +1,6 @@
 # OSB — STATE (يُحدَّث بعد كل مرحلة / update after each milestone)
 آخر تحديث / Updated: 2026-12-05
+المصدر الأساسي / Primary repo: https://gitlab.com/Walkerrrrr/osb-scanner (فرع main؛ CI على GitLab)
 
 ## القاعدة / Principle
 OSB = أدلة + تمكين المطوّر، وليس اعتراضًا لوقت التشغيل. لا microG، لا انتحال GMS، لا تجاوز Play Integrity/الترخيص، لا حقن في تطبيقات مغلقة (NON-GOALS).

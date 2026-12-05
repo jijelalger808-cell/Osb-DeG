@@ -17,17 +17,6 @@ android {
         versionName = "0.2.0"
     }
 
-    // A fixed public debug key keeps the signing certificate the same on every build
-    // (needed later if this sample is used with App Links).
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
