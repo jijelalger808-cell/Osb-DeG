@@ -4,13 +4,13 @@
 
 A local scanner that reports the **possible dependency** of installed apps on Google services (GMS / Firebase / Play), built for phones where Google Play services were removed.
 
-> **الحالة / Status:** نسخة ألفا (`0.1.0-alpha`). لم تُجرَّب على جهاز حقيقي بعد.
-> Alpha. Not yet run on a real device.
+> **الحالة / Status:** نسخة ألفا (`0.1.0-alpha`). بُنيت عبر GitHub Actions وجُرّبت على جهاز واحد (crDroid بلا GMS)؛ لم تُختبر على أجهزة أخرى.
+> Alpha. Built by GitHub Actions and run on one phone (crDroid, no GMS); not tested elsewhere.
 >
 > - وحدة `core` (قراءة DEX، الكتالوج، التقرير) مغطاة باختبارات JVM تعمل دون أندرويد.
 >   The `core` module (DEX reading, catalog, report) is covered by JVM tests that run without Android.
-> - وحدة `app` (الواجهة وقاعدة البيانات) **لم تُبنَ ولم تُشغَّل بعد**. أول بناء يتم عبر Android Studio أو عبر workflow في `.github/workflows/build.yml`.
->   The `app` module (UI, database) has **not been built or run yet**. The first build happens in Android Studio or via the workflow in `.github/workflows/build.yml`.
+> - وحدة `app` (الواجهة وقاعدة البيانات) تُبنى عبر workflow في `.github/workflows/build.yml` ولا اختبارات آلية لها بعد.
+>   The `app` module (UI, database) is built by `.github/workflows/build.yml`; it has no automated tests yet.
 
 اقرأ [NON-GOALS.md](NON-GOALS.md) أولًا: فيه ما لا يفعله المشروع وما لا يعد به.
 Read [NON-GOALS.md](NON-GOALS.md) first: it lists what this project will not do and does not promise.
@@ -21,7 +21,7 @@ Read [NON-GOALS.md](NON-GOALS.md) first: it lists what this project will not do 
 
 1. يقرأ قائمة التطبيقات المثبتة (تطبيقات المستخدم افتراضيًا، وتطبيقات النظام اختياريًا).
 2. يفتح ملفات `classes*.dex` داخل كل APK (والـ splits) ويقرأ **جدول الأنواع** فقط (`type_ids`) و`class_defs`، دون تحميل الأصناف ولا تنفيذ أي كود.
-3. يطابق أسماء الأنواع مع [كتالوج](core/src/main/kotlin/org/osb/scanner/core/GmsCatalog.kt) من بادئات مكتبات Google (الإشعارات، الخرائط، الموقع، Play Integrity، تسجيل الدخول، الفوترة...).
+3. يطابق أسماء الأنواع مع [كتالوج](core/src/main/kotlin/org/osb/scanner/core/GmsCatalog.kt) من بادئات مكتبات Google (الإشعارات، الخرائط، الموقع، Play Integrity، تسجيل الدخول، الفوترة، أثر ترخيص Play...).
 4. يعرض لكل تطبيق الفئات المكتشفة، ولكل فئة: **أصناف معرّفة** داخل التطبيق، و**أنواع مُشار إليها فقط** (مذكورة ولا تُعرَّف داخله).
 5. يعرض ملخصًا عبر كل تطبيقاتك: كم تطبيقًا يحتمل أن يعتمد على كل فئة.
 
@@ -31,13 +31,19 @@ Everything runs on your device. The app does not even request the internet permi
 ## ما لا تعنيه النتائج / What results do NOT mean
 
 - **اعتماد محتمل، ليس تشخيصًا.** وجود صنف من مكتبة Google لا يعني أن التطبيق سيتعطل بدونها؛ كثير من التطبيقات تضمّن المكتبات وتعمل بدونها. الربط بين مكتبة وتعطل فعلي يحتاج مرحلة لاحقة (CrashTracer).
-  *Possible dependency, not a diagnosis.* Having a Google library class inside an app does not mean the app breaks without it. Linking a library to an actual failure is for a later phase (CrashTracer).
+  *Static trace, not a diagnosis.* Having a Google library class inside an app does not mean the app breaks without it. Linking a library to an actual failure is for a later phase (CrashTracer).
 - **«أصناف معرّفة» ليست عدد استدعاءات.** هي عدد الأصناف المضمّنة فقط.
   *"Defined classes" is not a call count.* It only counts classes shipped inside the app.
 - **قد تفوت بعض المكتبات (نتائج سالبة كاذبة).** التطبيقات التي تُخفي أسماء الأصناف (R8/ProGuard) أو تغلّف ملفات DEX أو تحمّلها وقت التشغيل قد لا تظهر مكتباتها.
   *Some libraries can be missed (false negatives).* Apps that obfuscate class names, pack their DEX files, or load code at runtime may not show their libraries.
 - **الكتالوج كُتب يدويًا** ويحتاج مراجعة ومطابقة مع تطبيقات حقيقية. أرقام الإصدار `catalogVersion` تُحفظ مع كل نتيجة.
   *The catalog is hand-written* and needs validation against real apps. `catalogVersion` is stored with every result.
+- **التغطية (`coverage`)**: كل تطبيق يُصنَّف `complete` / `partial` (تخطّى الماسح بعض ملفات DEX) / `no_code` / `failed`. «لا تطابق» لا تعني شيئًا إلا إن كانت التغطية `complete`.
+  *Every app has a `coverage` state. "No match" means little unless it is `complete`.*
+- **الفئات ليست أسبابًا**: `play_license` أثر مكتبة (PairIP/LVL) لا دليل على أن الترخيص يُفرض؛ `sign_in` يشمل Firebase Auth وFIDO؛ `integrity` يشمل App Check.
+  *Categories are traces, not causes.*
+- **صيغة DEX**: تُقبل الإصدارات 035–041؛ حاويات 041 متعددة الملفات المنطقية تُرفض وتظهر كتغطية جزئية.
+  *DEX versions 035–041 are read; multi-logical-DEX v41 containers are refused and show up as partial coverage.*
 
 ## التصدير والخصوصية / Export and privacy
 

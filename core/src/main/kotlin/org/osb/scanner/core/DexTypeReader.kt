@@ -24,7 +24,15 @@ object DexTypeReader {
     private const val ENDIAN_CONSTANT = 0x12345678
     private const val CLASS_DEF_SIZE = 32L
 
+    // Versions documented in the AOSP DEX format: 035 (before Android 7) up to 041 (container
+    // format, experimental in Android 16). Anything else is rejected instead of guessed at.
+    private const val MIN_VERSION = 35
+    private const val MAX_VERSION = 41
+    private const val CONTAINER_VERSION = 41
+    private const val CONTAINER_HEADER_SIZE = 0x78
+
     // Header field offsets
+    private const val OFF_FILE_SIZE = 32
     private const val OFF_HEADER_SIZE = 36
     private const val OFF_ENDIAN_TAG = 40
     private const val OFF_STRING_IDS_SIZE = 56
@@ -33,6 +41,8 @@ object DexTypeReader {
     private const val OFF_TYPE_IDS_OFF = 68
     private const val OFF_CLASS_DEFS_SIZE = 96
     private const val OFF_CLASS_DEFS_OFF = 100
+    private const val OFF_CONTAINER_SIZE = 112 // v41+: size of the whole container file
+    private const val OFF_HEADER_OFFSET = 116 // v41+: where this logical DEX's header starts
 
     /**
      * @param matches called with the raw descriptor bytes (`buf[start until start + length]`);
@@ -46,9 +56,12 @@ object DexTypeReader {
             throw DexFormatException("bad DEX magic")
         }
 
+        val version = parseVersion(dex)
+
         val buf = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN)
         if (buf.getInt(OFF_ENDIAN_TAG) != ENDIAN_CONSTANT) throw DexFormatException("unsupported byte order")
         if (u32(buf, OFF_HEADER_SIZE) < HEADER_SIZE) throw DexFormatException("bad header size")
+        if (version >= CONTAINER_VERSION) checkSingleLogicalDex(buf, dex.size)
 
         val stringIdsSize = u32(buf, OFF_STRING_IDS_SIZE)
         val stringIdsOff = u32(buf, OFF_STRING_IDS_OFF)
@@ -104,6 +117,33 @@ object DexTypeReader {
             if (isDefined[t]) defined += descriptor else referencedOnly += descriptor
         }
         return DexTypes(defined, referencedOnly)
+    }
+
+    /** Reads the three version digits after the magic ("dex\\n035\\0"). */
+    private fun parseVersion(dex: ByteArray): Int {
+        var v = 0
+        for (i in 4..6) {
+            val d = dex[i] - '0'.code.toByte()
+            if (d !in 0..9) throw DexFormatException("bad DEX version")
+            v = v * 10 + d
+        }
+        if (dex[7] != 0.toByte()) throw DexFormatException("bad DEX version")
+        if (v < MIN_VERSION || v > MAX_VERSION) throw DexFormatException("unsupported DEX version $v")
+        return v
+    }
+
+    /**
+     * A v41 container may hold several logical DEX files. Table offsets are relative to the whole
+     * file, so the first logical DEX reads correctly, but the others would be missed silently.
+     * Refuse such files, so the scan is reported as partial instead of looking complete.
+     */
+    private fun checkSingleLogicalDex(buf: ByteBuffer, size: Int) {
+        if (size < CONTAINER_HEADER_SIZE || u32(buf, OFF_HEADER_SIZE) < CONTAINER_HEADER_SIZE) {
+            throw DexFormatException("truncated DEX container header")
+        }
+        if (u32(buf, OFF_HEADER_OFFSET) != 0L || u32(buf, OFF_CONTAINER_SIZE) > u32(buf, OFF_FILE_SIZE)) {
+            throw DexFormatException("DEX container with several logical DEX files is not supported")
+        }
     }
 
     private fun u32(buf: ByteBuffer, offset: Int): Long = buf.getInt(offset).toLong() and 0xFFFFFFFFL

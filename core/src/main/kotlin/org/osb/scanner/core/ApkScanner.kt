@@ -23,7 +23,9 @@ data class ScanOutcome(
     val counts: List<CategoryCount>,
     val warnings: List<String>,
     val error: String?,
-)
+) {
+    val coverage: Coverage get() = Coverage.of(dexFilesScanned, warnings.isNotEmpty(), error)
+}
 
 object ApkScanner {
 

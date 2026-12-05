@@ -179,4 +179,59 @@ class ApkScannerTest {
         val outcome = ApkScanner.scan(listOf(zip("custom.apk", mapOf("classes.dex" to dex))), catalog)
         assertEquals(listOf(CategoryCount("x", 1, 0)), outcome.counts)
     }
+
+    @Test
+    fun cleanScanIsComplete() {
+        val dex = DexBuilder().apply { type("Lcom/google/android/gms/maps/GoogleMap;") }.build()
+        val out = ApkScanner.scan(listOf(zip("ok.apk", mapOf("classes.dex" to dex))))
+        assertEquals(Coverage.COMPLETE, out.coverage)
+    }
+
+    @Test
+    fun skippedDexMakesTheScanPartialNotComplete() {
+        val small = DexBuilder().apply { type("Lcom/google/android/gms/maps/GoogleMap;") }.build()
+        val big = DexBuilder().apply {
+            for (i in 0 until 40) type("Lcom/example/Filler$i;", defined = true)
+        }.build()
+        assertTrue(big.size > small.size)
+
+        val out = ApkScanner.scan(
+            listOf(zip("part.apk", mapOf("classes.dex" to small, "classes2.dex" to big))),
+            maxDexBytes = small.size,
+        )
+        assertEquals(1, out.dexFilesScanned)
+        assertEquals(1, out.warnings.size)
+        assertNull(out.error)
+        assertEquals(Coverage.PARTIAL, out.coverage)
+    }
+
+    @Test
+    fun noCodeAndFailureAreDistinguished() {
+        val noCode = ApkScanner.scan(listOf(zip("res.apk", mapOf("res/raw/x.bin" to ByteArray(4)))))
+        assertEquals(Coverage.NO_CODE, noCode.coverage)
+
+        val corrupt = ApkScanner.scan(listOf(zip("bad.apk", mapOf("classes.dex" to ByteArray(200)))))
+        assertEquals(Coverage.FAILED, corrupt.coverage)
+    }
+
+    @Test
+    fun unsupportedDexVersionIsReportedNotSilentlyRead() {
+        val dex = DexBuilder().apply { type("Lcom/google/android/gms/maps/GoogleMap;") }.build()
+        "099".toByteArray(Charsets.ISO_8859_1).copyInto(dex, 4)
+        val out = ApkScanner.scan(listOf(zip("v.apk", mapOf("classes.dex" to dex))))
+        assertEquals(Coverage.FAILED, out.coverage)
+        assertTrue(out.error!!, out.error!!.contains("unsupported DEX version"))
+    }
+
+    @Test
+    fun pairipClassesShowUpAsPlayLicenseTrace() {
+        val dex = DexBuilder().apply {
+            type("Lcom/pairip/licensecheck/LicenseClient;", defined = true)
+            type("Lcom/android/vending/licensing/ILicensingService;")
+        }.build()
+        val out = ApkScanner.scan(listOf(zip("p.apk", mapOf("classes.dex" to dex))))
+        val c = counts(out).getValue("play_license")
+        assertEquals(1, c.definedClasses)
+        assertEquals(1, c.referencedOnlyTypes)
+    }
 }

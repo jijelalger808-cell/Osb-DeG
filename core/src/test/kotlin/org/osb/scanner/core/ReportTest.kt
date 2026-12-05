@@ -109,9 +109,9 @@ class ReportTest {
             AppReport("com.secret.three", "Three", listOf(firebaseOther, core), null),
             AppReport("com.secret.bad", "Bad", listOf(core), "bad zip"), // failed scans are left out
         )
-        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = false)
+        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = false, minPairCount = 1)
 
-        assertTrue(json, json.contains("\"formatVersion\": 2"))
+        assertTrue(json, json.contains("\"formatVersion\": 3"))
         assertTrue(json, json.contains("\"genericCategories\": [\"firebase_other\", \"gms_core\"]"))
         assertTrue(json, json.contains("\"appsWithOnlyGenericCategories\": 2"))
         assertTrue(json, json.contains("{\"a\": \"push\", \"b\": \"gms_core\", \"appCount\": 1}"))
@@ -132,7 +132,7 @@ class ReportTest {
         assertTrue(json, json.contains("\"appsWithPossibleDependency\": 2"))
         assertTrue(json, json.contains("{\"id\": \"push\", \"appCount\": 2}"))
         assertTrue(json, json.contains("{\"id\": \"maps\", \"appCount\": 1}"))
-        assertTrue(json, json.contains("\"catalogVersion\": 1"))
+        assertTrue(json, json.contains("\"catalogVersion\": 2"))
         assertTrue(json, json.trimEnd().endsWith("}"))
     }
 
@@ -162,5 +162,57 @@ class ReportTest {
     @Test
     fun quoteEscapesControlCharacters() {
         assertEquals("\"a\\\\b\\n\\t\\u0001\"", ReportBuilder.quote("a\\b\n\t\u0001"))
+    }
+
+    @Test
+    fun reportSeparatesCoverageStatesAndUserFromSystemApps() {
+        val list = listOf(
+            AppReport("a.full", "Full", listOf(push), null, Coverage.COMPLETE, isSystem = false),
+            AppReport("b.part", "Part", emptyList(), null, Coverage.PARTIAL, isSystem = false),
+            AppReport("c.nocode", "NoCode", emptyList(), null, Coverage.NO_CODE, isSystem = true),
+            AppReport("d.bad", "Bad", emptyList(), "bad zip", Coverage.FAILED, isSystem = true),
+        )
+        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = false)
+
+        assertTrue(json, json.contains("\"appsScanned\": 3"))
+        assertTrue(json, json.contains("\"appsFailed\": 1"))
+        assertTrue(json, json.contains("\"appsComplete\": 1"))
+        assertTrue(json, json.contains("\"appsPartial\": 1"))
+        assertTrue(json, json.contains("\"appsNoCode\": 1"))
+        assertTrue(json, json.contains("\"appsUser\": 2"))
+        assertTrue(json, json.contains("\"appsSystem\": 2"))
+        assertFalse(json, json.contains("a.full"))
+    }
+
+    @Test
+    fun rarePairsAreLeftOutByDefault() {
+        val list = listOf(
+            AppReport("p.one", "One", listOf(push, maps), null),
+            AppReport("p.two", "Two", listOf(push, maps), null),
+            AppReport("p.three", "Three", listOf(push, maps), null),
+            AppReport("p.four", "Four", listOf(push, billing), null), // pair seen once
+        )
+        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = false)
+
+        assertTrue(json, json.contains("\"pairsMinAppCount\": 3"))
+        assertTrue(json, json.contains("{\"a\": \"push\", \"b\": \"maps\", \"appCount\": 3}"))
+        assertFalse(json, json.contains("\"b\": \"billing\""))
+    }
+
+    @Test
+    fun detailedReportCarriesCoverageAndSystemFlag() {
+        val list = listOf(AppReport("x.part", "Part", listOf(push), null, Coverage.PARTIAL, isSystem = true))
+        val json = ReportBuilder.build(list, "0.1.0-alpha", "2026-11-01", includeApps = true)
+
+        assertTrue(json, json.contains("\"system\": true, \"coverage\": \"partial\""))
+    }
+
+    @Test
+    fun coverageIsDerivedFromScanFacts() {
+        assertEquals(Coverage.COMPLETE, Coverage.of(2, false, null))
+        assertEquals(Coverage.PARTIAL, Coverage.of(2, true, null))
+        assertEquals(Coverage.NO_CODE, Coverage.of(0, false, null))
+        assertEquals(Coverage.FAILED, Coverage.of(0, true, "bad zip"))
+        assertEquals(Coverage.FAILED, Coverage.of(3, false, "x"))
     }
 }

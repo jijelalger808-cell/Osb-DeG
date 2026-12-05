@@ -18,3 +18,4 @@ rootProject.name = "osb-scanner"
 
 include(":core")
 include(":app")
+include(":sample-auth")

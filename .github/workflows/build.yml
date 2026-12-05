@@ -1,14 +1,25 @@
 name: build
 
+# TODO: pin the actions below to full commit SHAs (tags can move).
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
