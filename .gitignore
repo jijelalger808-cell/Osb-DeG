@@ -11,3 +11,6 @@ captures/
 *.aab
 *.jks
 *.keystore
+
+# Public debug key of the auth sample (not a secret)
+!sample-auth/debug.keystore

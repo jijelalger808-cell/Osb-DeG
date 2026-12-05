@@ -20,7 +20,7 @@ OSB = evidence + developer enablement, never runtime interposition.
 ## المراحل / Milestones
 - M0 ✅ تغطية (complete/partial/no_code/failed) + إصدارات DEX 035–041 + catalog v2 + report v3 + CI.
 - M1 ⏳ تقرير بريدي موب للناشر (يحتاج `baridi-diag.txt`).
-- M2 ⏳ عيّنة AppAuth (تطبيق منفصل بصلاحية INTERNET) على الهاتف.
+- M2 🔧 `sample-auth` (AppAuth، تطبيق منفصل بـ INTERNET) مبني في فرع `m2-auth-sample`؛ ينتظر Client ID من Google ثم تشغيل workflow `auth-sample` وتجربته على الهاتف. SHA-1 للمفتاح: C7:06:9E:AB:BE:0C:40:C6:81:14:92:44:22:FC:42:74:F3:14:20:70
 - M3 ⏳ Auth Kit v0 (إن نجحت M2).
 - M4 ⏳ دليل «تطبيق يعمل بدون GMS».
 

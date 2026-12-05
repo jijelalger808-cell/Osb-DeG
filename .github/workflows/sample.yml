@@ -1,0 +1,40 @@
+name: auth-sample
+
+# Builds the OSB Auth Sample with your Google OAuth Android client ID baked in.
+# Run it manually from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      google_client_id:
+        description: "Google OAuth Android client ID (xxxx.apps.googleusercontent.com)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build sample
+        env:
+          CLIENT_ID: ${{ inputs.google_client_id }}
+        run: gradle :sample-auth:assembleDebug --no-daemon "-PgoogleClientId=$CLIENT_ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osb-auth-sample-debug-apk
+          path: sample-auth/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
